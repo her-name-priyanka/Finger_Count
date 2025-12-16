@@ -1,0 +1,102 @@
+import { Hands } from 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4/hands.js';
+import { drawConnectors, drawLandmarks } from 'https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3/drawing_utils.js';
+import { Camera } from 'https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.1/camera_utils.js';
+
+const videoElement = document.getElementById('video');
+const canvasElement = document.getElementById('canvas');
+const canvasCtx = canvasElement.getContext('2d');
+const fingerCountDisplay = document.getElementById('finger-count-display');
+const loader = document.getElementById('loader');
+const errorElement = document.getElementById('error');
+
+const VIDEO_WIDTH = 640;
+const VIDEO_HEIGHT = 480;
+
+canvasElement.width = VIDEO_WIDTH;
+canvasElement.height = VIDEO_HEIGHT;
+
+let camera = null;
+
+function countFingers(landmarks) {
+    const fingerTips = [4, 8, 12, 16, 20]; 
+    const fingers = [];
+
+    if (landmarks[fingerTips[0]].x < landmarks[fingerTips[0] - 1].x) { 
+        fingers.push(1);
+    } else {
+        fingers.push(0);
+    }
+    
+    for (let i = 1; i < fingerTips.length; i++) {
+        if (landmarks[fingerTips[i]].y < landmarks[fingerTips[i] - 2].y) {
+            fingers.push(1);
+        } else {
+            fingers.push(0);
+        }
+    }
+
+    return fingers.filter(Boolean).length; 
+}
+
+
+function onResults(results) {
+    loader.style.display = 'none';
+    canvasElement.style.display = 'block';
+    fingerCountDisplay.style.display = 'block';
+
+    canvasCtx.save();
+    canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+
+    canvasCtx.translate(canvasElement.width, 0);
+    canvasCtx.scale(-1, 1);
+    canvasCtx.drawImage(results.image, 0, 0, canvasElement.width, canvasElement.height);
+
+    let fingerCount = 0;
+
+    if (results.multiHandLandmarks) {
+        for (const landmarks of results.multiHandLandmarks) {
+            drawConnectors(canvasCtx, landmarks, Hands.HAND_CONNECTIONS, { color: '#00FF00', lineWidth: 3 });
+            drawLandmarks(canvasCtx, landmarks, { color: '#FF0000', lineWidth: 1, radius: 4 });
+
+            fingerCount = countFingers(landmarks);
+        }
+    }
+
+    fingerCountDisplay.textContent = `Fingers: ${fingerCount}`;
+
+    canvasCtx.restore();
+}
+
+const hands = new Hands({
+    locateFile: (file) => {
+        return `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4/${file}`;
+    }
+});
+
+hands.setOptions({
+    maxNumHands: 1, 
+    minDetectionConfidence: 0.7,
+    minTrackingConfidence: 0.5
+});
+
+hands.onResults(onResults);
+
+async function startCamera() {
+    try {
+        camera = new Camera(videoElement, {
+            onFrame: async () => {
+                await hands.send({ image: videoElement });
+            },
+            width: VIDEO_WIDTH,
+            height: VIDEO_HEIGHT
+        });
+        await camera.start();
+        console.log("Camera started successfully.");
+    } catch (e) {
+        console.error("Error starting camera:", e);
+        loader.style.display = 'none';
+        errorElement.style.display = 'block';
+    }
+}
+
+window.onload = startCamera;

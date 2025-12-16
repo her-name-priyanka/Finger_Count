@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finger Counter</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>🖐️ Finger Counter</h1>
+        <p class="description">Hold up your hand to see how many fingers you're extending!</p>
+        
+        <video id="video" playsinline style="display: none;"></video>
+        
+        <canvas id="canvas"></canvas>
+
+        <div id="finger-count-display" class="finger-count">Fingers: 0</div>
+
+        <div class="message loader" id="loader">Loading Camera...</div>
+        <div class="message error" id="error" style="display: none;">
+            Camera access denied or failed. Please ensure your camera is enabled and try again.
+        </div>
+    </div>
+    
+    <footer>
+        Made with <span style="color: #e0245e;">❤️</span> by Priyankaaa
+    </footer>
+
+    <script src="script.js" type="module"></script>
+</body>
+</html>
