@@ -10,10 +10,9 @@ const drawingUtils = window.DrawingUtils;
 
 const VIDEO_WIDTH = 640;
 const VIDEO_HEIGHT = 480;
+
 canvasElement.width = VIDEO_WIDTH;
 canvasElement.height = VIDEO_HEIGHT;
-
-
 function countFingers(landmarks) {
     const fingerTips = [4, 8, 12, 16, 20];
     const fingers = [];
@@ -31,7 +30,6 @@ function countFingers(landmarks) {
             fingers.push(0);
         }
     }
-
     return fingers.filter(Boolean).length;
 }
 
@@ -62,19 +60,29 @@ function onResults(results) {
     fingerCountDisplay.textContent = `Fingers: ${fingerCount}`;
 }
 
+
 const hands = new mpHands.Hands({
     locateFile: (file) => {
         return `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4/${file}`;
     }
 });
-
 hands.setOptions({
     maxNumHands: 1,
     minDetectionConfidence: 0.7,
     minTrackingConfidence: 0.5
 });
-
 hands.onResults(onResults);
+
+async function sendToMediaPipe() {
+    if (videoElement.readyState < 2 || videoElement.paused || videoElement.ended) {
+        requestAnimationFrame(sendToMediaPipe);
+        return;
+    }
+
+    await hands.send({ image: videoElement });
+
+    requestAnimationFrame(sendToMediaPipe);
+}
 
 async function startCamera() {
     try {
@@ -89,26 +97,24 @@ async function startCamera() {
         
         await new Promise((resolve) => {
             videoElement.onloadedmetadata = () => {
-                videoElement.play();
                 resolve();
             };
         });
         
-        videoElement.addEventListener('play', sendToMediaPipe);
+        setTimeout(() => {
+            videoElement.play().then(() => {
+                sendToMediaPipe();
+            }).catch(e => {
+                console.error("Video Playback Failed:", e);
+                loader.textContent = 'Autoplay blocked. Please refresh and click on the screen.';
+            });
+        }, 100);
 
     } catch (e) {
         console.error("Error accessing camera:", e);
         loader.style.display = 'none';
         errorElement.style.display = 'block';
     }
-}
-
-async function sendToMediaPipe() {
-    if (videoElement.paused || videoElement.ended) return;
-
-    await hands.send({ image: videoElement });
-
-    requestAnimationFrame(sendToMediaPipe);
 }
 
 window.onload = startCamera;
